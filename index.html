@@ -427,7 +427,7 @@
             <span>القراءة السابقة</span>
             <span class="unit-tag">kWh</span>
           </div>
-          <input type="number" id="prevReading" class="input-field" value="42500" inputmode="numeric" />
+          <input type="number" step="any" id="prevReading" class="input-field" value="42500" inputmode="decimal" />
         </div>
 
         <div class="box box-blue">
@@ -435,7 +435,7 @@
             <span>القراءة الحالية</span>
             <span class="unit-tag">kWh</span>
           </div>
-          <input type="number" id="currReading" class="input-field" value="45800" inputmode="numeric" />
+          <input type="number" step="any" id="currReading" class="input-field" value="45800" inputmode="decimal" />
         </div>
       </div>
 
@@ -446,7 +446,7 @@
         </div>
         <div class="input-row">
           <button type="button" class="roll-btn" id="newMonthBtn">ترحيل للشهر الجديد</button>
-          <input type="number" id="prevMonthKwh" class="input-field" value="2900" inputmode="numeric" />
+          <input type="number" step="any" id="prevMonthKwh" class="input-field" value="2900" placeholder="0" inputmode="decimal" />
         </div>
       </div>
 
@@ -625,16 +625,16 @@
     const yearSelect = document.getElementById('yearSelect');
     const newMonthBtn = document.getElementById('newMonthBtn');
 
-    let baselinePrevReading = 42500;
+    function formatKwh(num) {
+      const rounded = Math.round(num * 100) / 100;
+      return Number.isInteger(rounded) ? rounded.toLocaleString('en-US') : rounded.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+    }
 
     function loadSaved() {
-      const saved = JSON.parse(localStorage.getItem('elec_meter_reading_v2') || '{}');
-      if (saved.prevReading !== undefined) {
-        prevInput.value = saved.prevReading;
-        baselinePrevReading = Number(saved.prevReading) || 0;
-      }
-      if (saved.currReading !== undefined) currInput.value = saved.currReading;
-      if (saved.prevMonthKwh !== undefined) prevMonthInput.value = saved.prevMonthKwh;
+      const saved = JSON.parse(localStorage.getItem('elec_meter_reading_v3') || '{}');
+      if (saved.prevReading !== undefined && saved.prevReading !== '') prevInput.value = saved.prevReading;
+      if (saved.currReading !== undefined && saved.currReading !== '') currInput.value = saved.currReading;
+      if (saved.prevMonthKwh !== undefined && saved.prevMonthKwh !== '') prevMonthInput.value = saved.prevMonthKwh;
       if (saved.breaker) breakerSelect.value = saved.breaker;
       if (saved.year) yearSelect.value = saved.year;
     }
@@ -654,45 +654,36 @@
       }
     }
 
-    // تحديث استهلاك الشهر السابق تلقائياً عند تغيير القراءة السابقة
-    prevInput.addEventListener('change', () => {
-      const newPrev = Math.max(0, Number(prevInput.value) || 0);
-      if (newPrev > baselinePrevReading && baselinePrevReading > 0) {
-        const autoLastMonthConsumption = newPrev - baselinePrevReading;
-        prevMonthInput.value = autoLastMonthConsumption;
-      }
-      baselinePrevReading = newPrev;
-      calculate();
-    });
-
-    // زر ترحيل الشهر الحالي ليصبح هو الشهر السابق بضغطة واحدة
+    // ترحيل الشهر الحالي ليصبح هو استهلاك الشهر السابق وتحديث القراءة السابقة
     newMonthBtn.addEventListener('click', () => {
-      const prev = Math.max(0, Number(prevInput.value) || 0);
-      const curr = Math.max(0, Number(currInput.value) || 0);
+      const prev = Math.max(0, parseFloat(prevInput.value) || 0);
+      const curr = Math.max(0, parseFloat(currInput.value) || 0);
       if (curr > prev) {
-        prevMonthInput.value = curr - prev;
+        const diff = Math.round((curr - prev) * 100) / 100;
+        prevMonthInput.value = diff;
         prevInput.value = curr;
-        baselinePrevReading = curr;
+        currInput.value = '';
+        currInput.focus();
         calculate();
       }
     });
 
     function calculate() {
-      const prev = Math.max(0, Number(prevInput.value) || 0);
-      const curr = Math.max(0, Number(currInput.value) || 0);
-      const prevMonth = Math.max(0, Number(prevMonthInput.value) || 0);
+      const prev = Math.max(0, parseFloat(prevInput.value) || 0);
+      const currRaw = prevInput.value === '' && currInput.value === '' ? 0 : Math.max(0, parseFloat(currInput.value) || 0);
+      const prevMonthRaw = prevMonthInput.value === '' ? null : Math.max(0, parseFloat(prevMonthInput.value) || 0);
       const breaker = breakerSelect.value;
       const year = yearSelect.value;
 
-      localStorage.setItem('elec_meter_reading_v2', JSON.stringify({
-        prevReading: prev,
-        currReading: curr,
-        prevMonthKwh: prevMonth,
+      localStorage.setItem('elec_meter_reading_v3', JSON.stringify({
+        prevReading: prevInput.value,
+        currReading: currInput.value,
+        prevMonthKwh: prevMonthInput.value,
         breaker,
         year
       }));
 
-      const consumption = Math.max(0, curr - prev);
+      const consumption = currInput.value === '' ? 0 : Math.max(0, Math.round((currRaw - prev) * 100) / 100);
       const r1 = year === '2027' ? 0.21 : 0.18;
       const r2 = year === '2027' ? 0.33 : 0.30;
       const fee = getMeterFee(breaker, year);
@@ -706,34 +697,39 @@
       const total = subTotal + vat;
 
       document.getElementById('headerBadge').textContent = `${breaker}A • ${year} • عداد واحد`;
-      document.getElementById('netKwhOut').textContent = consumption.toLocaleString('en-US');
+      document.getElementById('netKwhOut').textContent = formatKwh(consumption);
       document.getElementById('totalBillOut').textContent = total.toFixed(2);
 
-      let pct = 0;
-      if (prevMonth > 0) {
-        pct = ((consumption - prevMonth) / prevMonth) * 100;
-      }
       const statusBox = document.getElementById('statusBox');
       const statusPill = document.getElementById('statusPill');
       const percentOut = document.getElementById('percentOut');
       const barCurr = document.getElementById('chartBarCurr');
 
       statusBox.classList.remove('state-blue', 'state-orange', 'state-red');
-      if (pct <= 0) {
+
+      if (prevMonthRaw === null || prevMonthRaw <= 0) {
         statusBox.classList.add('state-blue');
-        statusPill.textContent = 'أقل / طبيعي';
-        percentOut.textContent = `${Math.abs(pct).toFixed(1)}%-`;
+        statusPill.textContent = prevMonthRaw === null ? 'أدخل السابق' : 'أقل / طبيعي';
+        percentOut.textContent = '0.0%';
         barCurr.style.background = '#60a5fa';
-      } else if (pct <= 20) {
-        statusBox.classList.add('state-orange');
-        statusPill.textContent = 'مرتفع شوي';
-        percentOut.textContent = `${pct.toFixed(1)}%+`;
-        barCurr.style.background = '#fde047';
       } else {
-        statusBox.classList.add('state-red');
-        statusPill.textContent = 'مرتفع عالي';
-        percentOut.textContent = `${pct.toFixed(1)}%+`;
-        barCurr.style.background = '#f87171';
+        const pct = ((consumption - prevMonthRaw) / prevMonthRaw) * 100;
+        if (pct <= 0) {
+          statusBox.classList.add('state-blue');
+          statusPill.textContent = 'أقل / طبيعي';
+          percentOut.textContent = `${Math.abs(pct).toFixed(1)}%-`;
+          barCurr.style.background = '#60a5fa';
+        } else if (pct <= 20) {
+          statusBox.classList.add('state-orange');
+          statusPill.textContent = 'مرتفع شوي';
+          percentOut.textContent = `${pct.toFixed(1)}%+`;
+          barCurr.style.background = '#fde047';
+        } else {
+          statusBox.classList.add('state-red');
+          statusPill.textContent = 'مرتفع عالي';
+          percentOut.textContent = `${pct.toFixed(1)}%+`;
+          barCurr.style.background = '#f87171';
+        }
       }
 
       const maxScale = 9000;
@@ -744,7 +740,7 @@
       document.getElementById('barT2').style.width = `${w2}%`;
       document.getElementById('tierPercentText').textContent =
         t2Kwh > 0
-          ? `تجاوزت الشريحة الأولى (+${t2Kwh.toLocaleString('en-US')} ك.و.س)`
+          ? `تجاوزت الشريحة الأولى (+${formatKwh(t2Kwh)} ك.و.س)`
           : `الشريحة الأولى (${t1PctOfLimit}% من الحد 6,000)`;
 
       document.getElementById('t1RateTag').textContent = `${Math.round(r1 * 100)} هللة`;
@@ -755,14 +751,15 @@
       document.getElementById('feeOut').textContent = fee.toFixed(2);
       document.getElementById('vatOut').textContent = vat.toFixed(2);
 
-      const diff = consumption - prevMonth;
+      const prevMonthNum = prevMonthRaw || 0;
+      const diff = Math.round((consumption - prevMonthNum) * 100) / 100;
       const sign = diff >= 0 ? '+' : '';
-      document.getElementById('diffKwhOut').textContent = `الفرق: ${sign}${diff.toLocaleString('en-US')} ك.و.س`;
+      document.getElementById('diffKwhOut').textContent = `الفرق: ${sign}${formatKwh(diff)} ك.و.س`;
 
-      const maxBar = Math.max(prevMonth, consumption, 100);
-      document.getElementById('chartPrevVal').textContent = prevMonth.toLocaleString('en-US');
-      document.getElementById('chartCurrVal').textContent = consumption.toLocaleString('en-US');
-      document.getElementById('chartBarPrev').style.height = `${Math.max(12, (prevMonth / maxBar) * 85)}%`;
+      const maxBar = Math.max(prevMonthNum, consumption, 100);
+      document.getElementById('chartPrevVal').textContent = formatKwh(prevMonthNum);
+      document.getElementById('chartCurrVal').textContent = formatKwh(consumption);
+      document.getElementById('chartBarPrev').style.height = `${Math.max(12, (prevMonthNum / maxBar) * 85)}%`;
       document.getElementById('chartBarCurr').style.height = `${Math.max(12, (consumption / maxBar) * 85)}%`;
 
       document.getElementById('infoT1Rate').textContent = `${r1.toFixed(2)} ريال / ك.و.س`;
