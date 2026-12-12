@@ -5,789 +5,222 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>قراءة العداد</title>
   <style>
-    :root {
-      --bg-app: #0d1015;
-      --bg-card: #151921;
-      --bg-input: #1d222d;
-      --text-main: #ffffff;
-      --text-muted: #b0b8c8;
-      --blue-border: #6ea8fe;
-      --purple-border: #a799ff;
-      --green-border: #38c172;
-      --gold-border: #e3c567;
-      --orange-border: #f59e0b;
-      --red-border: #ef4444;
-      --pink-border: #e879f9;
-      --lime-border: #84cc16;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
-      font-weight: 800 !important;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      height: 100%;
-      background-color: var(--bg-app);
-      color: var(--text-main);
-      overflow: hidden;
-    }
-
-    .app-container {
-      max-width: 480px;
-      height: 100dvh;
-      margin: 0 auto;
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .header {
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .header h1 {
-      font-size: 1.25rem;
-      color: #ffffff;
-    }
-
-    .header-badge {
-      display: inline-block;
-      padding: 4px 16px;
-      border-radius: 999px;
-      border: 1.5px solid var(--blue-border);
-      background: rgba(110, 168, 254, 0.08);
-      font-size: 0.82rem;
-      color: #e2e8f0;
-      direction: ltr;
-    }
-
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .tab-btn {
-      background: var(--bg-card);
-      color: var(--text-muted);
-      border: 1.5px solid #2c3342;
-      border-radius: 14px;
-      padding: 10px 4px;
-      font-size: 0.95rem;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .tab-btn.active[data-tab="calc"] {
-      color: #ffffff;
-      border-color: var(--blue-border);
-      background: rgba(110, 168, 254, 0.16);
-    }
-
-    .tab-btn.active[data-tab="details"] {
-      color: #ffffff;
-      border-color: var(--purple-border);
-      background: rgba(167, 153, 255, 0.16);
-    }
-
-    .tab-btn.active[data-tab="settings"] {
-      color: #ffffff;
-      border-color: var(--green-border);
-      background: rgba(56, 193, 114, 0.16);
-    }
-
-    .tab-panel {
-      display: none;
-      flex: 1;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .tab-panel.active {
-      display: flex;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .box {
-      border-radius: 18px;
-      padding: 11px 13px;
-      border: 1.8px solid #334155;
-      background: var(--bg-card);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 8px;
-      transition: all 0.25s ease;
-    }
-
-    .box-blue {
-      border-color: var(--blue-border);
-      background: linear-gradient(180deg, rgba(110,168,254,0.12), rgba(21,25,33,0.95));
-    }
-
-    .box-purple {
-      border-color: var(--purple-border);
-      background: linear-gradient(180deg, rgba(167,153,255,0.12), rgba(21,25,33,0.95));
-    }
-
-    .box-green {
-      border-color: var(--green-border);
-      background: linear-gradient(180deg, rgba(56,193,114,0.16), rgba(21,25,33,0.95));
-    }
-
-    .box-gold {
-      border-color: var(--gold-border);
-      background: linear-gradient(180deg, rgba(227,197,103,0.16), rgba(21,25,33,0.95));
-    }
-
-    .box-pink {
-      border-color: var(--pink-border);
-      background: linear-gradient(180deg, rgba(232,121,249,0.12), rgba(21,25,33,0.95));
-    }
-
-    .box-lime {
-      border-color: var(--lime-border);
-      background: linear-gradient(180deg, rgba(132,204,22,0.10), rgba(21,25,33,0.95));
-    }
-
-    .box-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.85rem;
-      color: #cbd5e1;
-    }
-
-    .unit-tag {
-      font-size: 0.8rem;
-      color: #94a3b8;
-    }
-
-    .input-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .input-field {
-      width: 100%;
-      background: #1a1f29;
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px;
-      padding: 8px 12px;
-      color: #ffffff;
-      font-size: 1.15rem;
-      text-align: left;
-      direction: ltr;
-      outline: none;
-    }
-
-    .input-field:focus {
-      border-color: var(--blue-border);
-      background: #202634;
-    }
-
-    .roll-btn {
-      background: rgba(167, 153, 255, 0.20);
-      color: #d8b4fe;
-      border: 1.5px solid var(--purple-border);
-      border-radius: 12px;
-      padding: 8px 11px;
-      font-size: 0.78rem;
-      white-space: nowrap;
-      cursor: pointer;
-      transition: transform 0.15s ease, background 0.2s ease;
-    }
-
-    .roll-btn:active {
-      transform: scale(0.96);
-      background: rgba(167, 153, 255, 0.35);
-    }
-
-    .metric-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-    }
-
-    .metric-value {
-      font-size: 1.35rem;
-      color: #ffffff;
-      direction: ltr;
-    }
-
-    .status-box {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 14px;
-    }
-
-    .status-box.state-blue {
-      border-color: var(--blue-border);
-      background: linear-gradient(135deg, rgba(59, 130, 246, 0.22), rgba(21, 25, 33, 0.96));
-    }
-
-    .status-box.state-orange {
-      border-color: var(--gold-border);
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(21, 25, 33, 0.96));
-    }
-
-    .status-box.state-red {
-      border-color: var(--red-border);
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.24), rgba(21, 25, 33, 0.96));
-    }
-
-    .status-right {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .status-percent {
-      font-size: 1.35rem;
-      direction: ltr;
-      text-align: right;
-    }
-
-    .status-left {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 5px;
-    }
-
-    .status-pill {
-      padding: 5px 14px;
-      border-radius: 999px;
-      font-size: 0.88rem;
-      background: #141820;
-      border: 1.5px solid currentColor;
-    }
-
-    .state-blue .status-pill { color: #60a5fa; }
-    .state-orange .status-pill { color: #fbbf24; }
-    .state-red .status-pill { color: #f87171; }
-
-    .tier-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.84rem;
-      line-height: 1.4;
-    }
-
-    .progress-track {
-      width: 100%;
-      height: 12px;
-      background: #262d3d;
-      border-radius: 999px;
-      overflow: hidden;
-      display: flex;
-    }
-
-    .progress-fill-t1 {
-      height: 100%;
-      background: #6ea8fe;
-      transition: width 0.3s ease;
-    }
-
-    .progress-fill-t2 {
-      height: 100%;
-      background: #fbbf24;
-      transition: width 0.3s ease;
-    }
-
-    .tier-scale {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.78rem;
-      color: #cbd5e1;
-    }
-
-    .chart-box {
-      flex: 1;
-      justify-content: space-between;
-    }
-
-    .chart-area {
-      flex: 1;
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-around;
-      padding: 14px 20px 6px;
-      border-bottom: 1.5px solid #2e3748;
-      position: relative;
-      min-height: 130px;
-    }
-
-    .bar-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      width: 72px;
-      height: 100%;
-      justify-content: flex-end;
-    }
-
-    .bar-val {
-      font-size: 0.82rem;
-      color: #e2e8f0;
-    }
-
-    .bar-shape {
-      width: 56px;
-      border-radius: 12px 12px 4px 4px;
-      transition: height 0.35s ease, background 0.3s ease;
-      min-height: 12px;
-    }
-
-    .bar-prev {
-      background: #c4b5fd;
-    }
-
-    .bar-curr {
-      background: #fde047;
-    }
-
-    .chart-labels {
-      display: flex;
-      justify-content: space-around;
-      padding-top: 6px;
-      font-size: 0.88rem;
-      color: #e2e8f0;
-    }
-
-    .select-field {
-      width: 100%;
-      background: #1a1f29;
-      color: #ffffff;
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 1rem;
-      outline: none;
-    }
-
-    .tariff-list {
-      flex: 1;
-      justify-content: space-around;
-    }
-
-    .tariff-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 0;
-      border-bottom: 1px solid rgba(255,255,255,0.08);
-      font-size: 0.9rem;
-    }
-
-    .tariff-row:last-child {
-      border-bottom: none;
-    }
+    *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;font-weight:800!important;-webkit-tap-highlight-color:transparent}
+    html,body{height:100%;background:#0d1015;color:#fff;overflow:hidden}
+    .app{max-width:480px;height:100dvh;margin:0 auto;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+    .hdr{text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+    .hdr h1{font-size:1.18rem}
+    .badge{padding:3px 14px;border-radius:999px;border:1.5px solid #6ea8fe;background:rgba(110,168,254,.08);font-size:.76rem;color:#e2e8f0;direction:ltr}
+    .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .tab{background:#151921;color:#b0b8c8;border:1.5px solid #2c3342;border-radius:13px;padding:8px 4px;font-size:.88rem;cursor:pointer}
+    .tab.active[data-t="calc"]{color:#fff;border-color:#6ea8fe;background:rgba(110,168,254,.16)}
+    .tab.active[data-t="det"]{color:#fff;border-color:#a799ff;background:rgba(167,153,255,.16)}
+    .tab.active[data-t="set"]{color:#fff;border-color:#38c172;background:rgba(56,193,114,.16)}
+    .panel{display:none;flex:1;min-height:0;flex-direction:column;justify-content:space-between;gap:8px}
+    .panel.active{display:flex}
+    .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .box{border-radius:16px;padding:9px 11px;border:1.8px solid #334155;background:#151921;display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+    .b-blue{border-color:#6ea8fe;background:linear-gradient(180deg,rgba(110,168,254,.12),rgba(21,25,33,.96))}
+    .b-purp{border-color:#a799ff;background:linear-gradient(180deg,rgba(167,153,255,.12),rgba(21,25,33,.96))}
+    .b-grn{border-color:#38c172;background:linear-gradient(180deg,rgba(56,193,114,.16),rgba(21,25,33,.96))}
+    .b-gold{border-color:#e3c567;background:linear-gradient(180deg,rgba(227,197,103,.16),rgba(21,25,33,.96))}
+    .b-pnk{border-color:#e879f9;background:linear-gradient(180deg,rgba(232,121,249,.12),rgba(21,25,33,.96))}
+    .b-lim{border-color:#84cc16;background:linear-gradient(180deg,rgba(132,204,22,.10),rgba(21,25,33,.96))}
+    .top{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:#cbd5e1}
+    .u{font-size:.74rem;color:#94a3b8}
+    .row{display:flex;align-items:center;gap:7px}
+    .inp,.sel{width:100%;background:#1a1f29;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:7px 9px;color:#fff;font-size:1.05rem;outline:none}
+    .inp{text-align:left;direction:ltr}
+    .sel{font-size:.92rem}
+    .btn{background:rgba(167,153,255,.2);color:#e9d5ff;border:1.5px solid #a799ff;border-radius:10px;padding:7px 9px;font-size:.72rem;white-space:nowrap;cursor:pointer}
+    .m-row{display:flex;justify-content:space-between;align-items:baseline}
+    .val{font-size:1.22rem;direction:ltr}
+    .st{flex-direction:row;align-items:center;justify-content:space-between;padding:9px 12px}
+    .st.blue{border-color:#6ea8fe;background:linear-gradient(135deg,rgba(59,130,246,.22),rgba(21,25,33,.96))}
+    .st.org{border-color:#e3c567;background:linear-gradient(135deg,rgba(245,158,11,.22),rgba(21,25,33,.96))}
+    .st.red{border-color:#ef4444;background:linear-gradient(135deg,rgba(239,68,68,.24),rgba(21,25,33,.96))}
+    .pill{padding:4px 11px;border-radius:999px;font-size:.8rem;background:#141820;border:1.5px solid currentColor}
+    .st.blue .pill{color:#60a5fa}.st.org .pill{color:#fbbf24}.st.red .pill{color:#f87171}
+    .bar-wrap{width:100%;height:10px;background:#262d3d;border-radius:999px;overflow:hidden;display:flex}
+    .b1{height:100%;background:#6ea8fe;transition:width .25s}.b2{height:100%;background:#fbbf24;transition:width .25s}
+    .scale{display:flex;justify-content:space-between;font-size:.7rem;color:#cbd5e1}
+    .logs-box{flex:1;min-height:0;justify-content:flex-start}
+    .mbtn{background:#1d2330;color:#e2e8f0;border:1px solid #3b465c;border-radius:8px;padding:2px 7px;font-size:.68rem;cursor:pointer}
+    .mbtn.del{color:#fca5a5;border-color:rgba(239,68,68,.5)}
+    .logs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+    .l-item{background:#1a1f29;border:1px solid rgba(255,255,255,.08);border-radius:9px;padding:5px 8px;display:flex;justify-content:space-between;align-items:center;font-size:.72rem;gap:6px}
+    .empty{color:#94a3b8;font-size:.74rem;text-align:center;padding:6px 0}
+    .ch-box{flex:1;min-height:0;justify-content:space-between}
+    .ch-area{flex:1;display:flex;align-items:flex-end;justify-content:space-around;padding:10px 20px 6px;border-bottom:1.5px solid #2e3748;min-height:100px}
+    .col{display:flex;flex-direction:column;align-items:center;gap:4px;width:70px;height:100%;justify-content:flex-end}
+    .bar{width:52px;border-radius:10px 10px 4px 4px;min-height:10px;transition:height .3s,background .25s}
+    .b-prev{background:#c4b5fd}.b-curr{background:#fde047}
+    .ch-lbl{display:flex;justify-content:space-around;padding-top:5px;font-size:.82rem}
+    .t-list{flex:1;justify-content:space-around}
+    .t-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:.86rem}
+    .t-row:last-child{border:none}
   </style>
 </head>
 <body>
-  <div class="app-container">
-    <div class="header">
-      <h1>قراءة العداد</h1>
-      <div class="header-badge" id="headerBadge">60A • 2026 • عداد واحد</div>
+<div class="app">
+  <div class="hdr">
+    <h1>قراءة العداد</h1>
+    <div class="badge" id="badge">60A • 2026 • عداد واحد</div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-t="calc">الحاسبة</button>
+    <button class="tab" data-t="det">التفاصيل</button>
+    <button class="tab" data-t="set">الإعدادات</button>
+  </div>
+
+  <div class="panel active" id="p-calc">
+    <div class="g2">
+      <div class="box b-blue"><div class="top"><span>القراءة السابقة</span><span class="u">kWh</span></div><input type="number" step="any" id="prev" class="inp" placeholder="0" inputmode="decimal"></div>
+      <div class="box b-blue"><div class="top"><span>القراءة الحالية</span><span class="u">kWh</span></div><input type="number" step="any" id="curr" class="inp" placeholder="0" inputmode="decimal"></div>
     </div>
-
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="calc">الحاسبة</button>
-      <button class="tab-btn" data-tab="details">التفاصيل</button>
-      <button class="tab-btn" data-tab="settings">الإعدادات</button>
+    <div class="box b-purp">
+      <div class="top"><span>استهلاك الشهر السابق</span><span class="u">kWh</span></div>
+      <div class="row"><button type="button" class="btn" id="roll">ترحيل للشهر الجديد</button><input type="number" step="any" id="pmon" class="inp" placeholder="0" inputmode="decimal"></div>
     </div>
-
-    <!-- تبويب 1: الحاسبة -->
-    <div class="tab-panel active" id="tab-calc">
-      <div class="grid-2">
-        <div class="box box-blue">
-          <div class="box-top">
-            <span>القراءة السابقة</span>
-            <span class="unit-tag">kWh</span>
-          </div>
-          <input type="number" step="any" id="prevReading" class="input-field" value="42500" placeholder="0" inputmode="decimal" />
-        </div>
-
-        <div class="box box-blue">
-          <div class="box-top">
-            <span>القراءة الحالية</span>
-            <span class="unit-tag">kWh</span>
-          </div>
-          <input type="number" step="any" id="currReading" class="input-field" value="45800" placeholder="0" inputmode="decimal" />
-        </div>
-      </div>
-
-      <div class="box box-purple">
-        <div class="box-top">
-          <span>استهلاك الشهر السابق</span>
-          <span class="unit-tag">kWh</span>
-        </div>
-        <div class="input-row">
-          <button type="button" class="roll-btn" id="newMonthBtn">ترحيل للشهر الجديد</button>
-          <input type="number" step="any" id="prevMonthKwh" class="input-field" value="2900" placeholder="0" inputmode="decimal" />
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="box box-green">
-          <div class="box-top">
-            <span>صافي الاستهلاك</span>
-          </div>
-          <div class="metric-row">
-            <span class="metric-value" id="netKwhOut">3,300</span>
-            <span class="unit-tag">ك.و.س</span>
-          </div>
-        </div>
-
-        <div class="box box-gold">
-          <div class="box-top">
-            <span>إجمالي الفاتورة</span>
-          </div>
-          <div class="metric-row">
-            <span class="metric-value" id="totalBillOut">694.60</span>
-            <span class="unit-tag">ريال</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="box status-box state-orange" id="statusBox">
-        <div class="status-right">
-          <span class="unit-tag">حالة الاستهلاك</span>
-          <span class="status-percent" id="percentOut">13.8%+</span>
-        </div>
-        <div class="status-left">
-          <span class="status-pill" id="statusPill">مرتفع شوي</span>
-          <span class="unit-tag">عن السابق</span>
-        </div>
-      </div>
-
-      <div class="box box-blue">
-        <div class="tier-header">
-          <span>مؤشر شرائح الاستهلاك الشهري</span>
-          <span id="tierPercentText" style="color:#93c5fd;">الشريحة الأولى (55% من الحد 6,000)</span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill-t1" id="barT1" style="width: 55%;"></div>
-          <div class="progress-fill-t2" id="barT2" style="width: 0%;"></div>
-        </div>
-        <div class="tier-scale">
-          <span>0 — 3,000 — 6,000</span>
-          <span>+9,000 ك.و.س</span>
-        </div>
-      </div>
+    <div class="g2">
+      <div class="box b-grn"><div class="top"><span>صافي الاستهلاك</span></div><div class="m-row"><span class="val" id="net">0</span><span class="u">ك.و.س</span></div></div>
+      <div class="box b-gold"><div class="top"><span>إجمالي الفاتورة</span></div><div class="m-row"><span class="val" id="bill">0.00</span><span class="u">ريال</span></div></div>
     </div>
-
-    <!-- تبويب 2: التفاصيل -->
-    <div class="tab-panel" id="tab-details">
-      <div class="grid-2">
-        <div class="box box-green">
-          <div class="box-top">
-            <span>الشريحة الأولى (حتى 6,000 ك.و.س)</span>
-            <span class="unit-tag" id="t1RateTag">18 هللة</span>
-          </div>
-          <div class="metric-row">
-            <span class="metric-value" id="t1CostOut">594.00</span>
-            <span class="unit-tag">ريال</span>
-          </div>
-        </div>
-
-        <div class="box box-pink">
-          <div class="box-top">
-            <span>الشريحة الثانية (أكثر من 6,000 ك.و.س)</span>
-            <span class="unit-tag" id="t2RateTag">30 هللة</span>
-          </div>
-          <div class="metric-row">
-            <span class="metric-value" id="t2CostOut">0.00</span>
-            <span class="unit-tag">ريال</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="box box-blue">
-          <div class="box-top">
-            <span>مقابل الخدمة والعداد</span>
-            <span class="unit-tag" id="breakerTag">قاطع 60A</span>
-          </div>
-          <div class="metric-row">
-            <span class="metric-value" id="feeOut">10.00</span>
-            <span class="unit-tag">ريال</span>
-          </div>
-        </div>
-
-        <div class="box box-gold">
-          <div class="box-top">
-            <span>ضريبة القيمة المضافة</span>
-            <span class="unit-tag">15%</span>
-          </div>
-          <div class="metric-row">
-            <span class="metric-value" id="vatOut">90.60</span>
-            <span class="unit-tag">ريال</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="box box-purple chart-box">
-        <div class="box-top">
-          <span>مقارنة الاستهلاك (الشهر السابق مقابل الشهر الحالي)</span>
-          <span class="unit-tag" id="diffKwhOut">الفرق: +400 ك.و.س</span>
-        </div>
-        <div class="chart-area">
-          <div class="bar-col">
-            <span class="bar-val" id="chartPrevVal">2,900</span>
-            <div class="bar-shape bar-prev" id="chartBarPrev" style="height: 70%;"></div>
-          </div>
-          <div class="bar-col">
-            <span class="bar-val" id="chartCurrVal">3,300</span>
-            <div class="bar-shape bar-curr" id="chartBarCurr" style="height: 82%;"></div>
-          </div>
-        </div>
-        <div class="chart-labels">
-          <span>الشهر السابق</span>
-          <span>الشهر الحالي</span>
-        </div>
-      </div>
+    <div class="box st blue" id="stBox">
+      <div style="display:flex;flex-direction:column;gap:2px"><span class="u">حالة الاستهلاك</span><span class="val" id="pct">0.0%</span></div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="pill" id="pill">أقل / طبيعي</span><span class="u">عن السابق</span></div>
     </div>
-
-    <!-- تبويب 3: الإعدادات -->
-    <div class="tab-panel" id="tab-settings">
-      <div class="grid-2">
-        <div class="box box-green">
-          <div class="box-top">
-            <span>سعة القاطع الكهربائي</span>
-            <span class="unit-tag">أمبير</span>
-          </div>
-          <select id="breakerSelect" class="select-field">
-            <option value="60">60 أمبير (60A)</option>
-            <option value="100">100 أمبير (100A)</option>
-            <option value="150">150 أمبير (150A)</option>
-            <option value="200">200 أمبير (200A)</option>
-            <option value="300">300 أمبير (300A)</option>
-          </select>
-        </div>
-
-        <div class="box box-blue">
-          <div class="box-top">
-            <span>سنة التعرفة ومقابل الخدمة</span>
-            <span class="unit-tag">عام</span>
-          </div>
-          <select id="yearSelect" class="select-field">
-            <option value="2026">تعرفة 2026</option>
-            <option value="2027">تعرفة 2027</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="box box-lime tariff-list">
-        <div class="tariff-row">
-          <span>الشريحة الأولى (1 - 6,000 ك.و.س)</span>
-          <span id="infoT1Rate">0.18 ريال / ك.و.س</span>
-        </div>
-        <div class="tariff-row">
-          <span>الشريحة الثانية (أكثر من 6,000 ك.و.س)</span>
-          <span id="infoT2Rate">0.30 ريال / ك.و.س</span>
-        </div>
-        <div class="tariff-row">
-          <span>مقابل الخدمة الشهري للقاطع المختار</span>
-          <span id="infoFeeRate">10.00 ريال / شهر</span>
-        </div>
-      </div>
+    <div class="box b-blue">
+      <div style="display:flex;justify-content:space-between;font-size:.76rem"><span>مؤشر شرائح الاستهلاك الشهري</span><span id="tInfo" style="color:#93c5fd">الشريحة الأولى (0% من الحد 6,000)</span></div>
+      <div class="bar-wrap"><div class="b1" id="b1" style="width:0%"></div><div class="b2" id="b2" style="width:0%"></div></div>
+      <div class="scale"><span>0 — 3,000 — 6,000</span><span>+9,000 ك.و.س</span></div>
+    </div>
+    <div class="box b-purp logs-box">
+      <div class="top"><span>سجل القراءات المحفوظة</span><div class="row"><button type="button" class="mbtn" id="saveBtn">حفظ للسجل</button><button type="button" class="mbtn del" id="clrBtn">مسح الكل</button></div></div>
+      <div class="logs" id="logs"></div>
     </div>
   </div>
 
-  <script>
-    const prevInput = document.getElementById('prevReading');
-    const currInput = document.getElementById('currReading');
-    const prevMonthInput = document.getElementById('prevMonthKwh');
-    const breakerSelect = document.getElementById('breakerSelect');
-    const yearSelect = document.getElementById('yearSelect');
-    const newMonthBtn = document.getElementById('newMonthBtn');
+  <div class="panel" id="p-det">
+    <div class="g2">
+      <div class="box b-grn"><div class="top"><span>الشريحة الأولى (حتى 6,000)</span><span class="u" id="r1Tag">18 هللة</span></div><div class="m-row"><span class="val" id="c1">0.00</span><span class="u">ريال</span></div></div>
+      <div class="box b-pnk"><div class="top"><span>الشريحة الثانية (أكثر من 6,000)</span><span class="u" id="r2Tag">30 هللة</span></div><div class="m-row"><span class="val" id="c2">0.00</span><span class="u">ريال</span></div></div>
+    </div>
+    <div class="g2">
+      <div class="box b-blue"><div class="top"><span>مقابل الخدمة والعداد</span><span class="u" id="bTag">قاطع 60A</span></div><div class="m-row"><span class="val" id="fee">0.00</span><span class="u">ريال</span></div></div>
+      <div class="box b-gold"><div class="top"><span>ضريبة القيمة المضافة</span><span class="u">15%</span></div><div class="m-row"><span class="val" id="vat">0.00</span><span class="u">ريال</span></div></div>
+    </div>
+    <div class="box b-purp ch-box">
+      <div class="top"><span>مقارنة الاستهلاك (السابق مقابل الحالي)</span><span class="u" id="diff">الفرق: 0 ك.و.س</span></div>
+      <div class="ch-area">
+        <div class="col"><span style="font-size:.78rem" id="vPrev">0</span><div class="bar b-prev" id="barPrev" style="height:12%"></div></div>
+        <div class="col"><span style="font-size:.78rem" id="vCurr">0</span><div class="bar b-curr" id="barCurr" style="height:12%"></div></div>
+      </div>
+      <div class="ch-lbl"><span>الشهر السابق</span><span>الشهر الحالي</span></div>
+    </div>
+  </div>
 
-    function formatKwh(num) {
-      const rounded = Math.round(num * 100) / 100;
-      return Number.isInteger(rounded)
-        ? rounded.toLocaleString('en-US')
-        : rounded.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
-    }
+  <div class="panel" id="p-set">
+    <div class="g2">
+      <div class="box b-grn"><div class="top"><span>سعة القاطع الكهربائي</span><span class="u">أمبير</span></div>
+        <select id="brk" class="sel"><option value="60">60 أمبير (60A)</option><option value="100">100 أمبير (100A)</option><option value="150">150 أمبير (150A)</option><option value="200">200 أمبير (200A)</option><option value="300">300 أمبير (300A)</option></select>
+      </div>
+      <div class="box b-blue"><div class="top"><span>سنة التعرفة ومقابل الخدمة</span><span class="u">عام</span></div>
+        <select id="yr" class="sel"><option value="2026">تعرفة 2026</option><option value="2027">تعرفة 2027</option></select>
+      </div>
+    </div>
+    <div class="box b-lim t-list">
+      <div class="t-row"><span>الشريحة الأولى (1 - 6,000 ك.و.س)</span><span id="iR1">0.18 ريال / ك.و.س</span></div>
+      <div class="t-row"><span>الشريحة الثانية (أكثر من 6,000 ك.و.س)</span><span id="iR2">0.30 ريال / ك.و.س</span></div>
+      <div class="t-row"><span>مقابل الخدمة الشهري للقاطع المختار</span><span id="iFee">10.00 ريال / شهر</span></div>
+    </div>
+  </div>
+</div>
 
-    function loadSaved() {
-      const saved = JSON.parse(localStorage.getItem('elec_meter_reading_v4') || '{}');
-      if (saved.prevReading !== undefined) prevInput.value = saved.prevReading;
-      if (saved.currReading !== undefined) currInput.value = saved.currReading;
-      if (saved.prevMonthKwh !== undefined) prevMonthInput.value = saved.prevMonthKwh;
-      if (saved.breaker) breakerSelect.value = saved.breaker;
-      if (saved.year) yearSelect.value = saved.year;
-    }
+<script>
+const S_KEY='qiraat_state_final',L_KEY='qiraat_logs_final';
+const prev=document.getElementById('prev'),curr=document.getElementById('curr'),pmon=document.getElementById('pmon'),brk=document.getElementById('brk'),yr=document.getElementById('yr');
+let logs=[];
+const fmt=n=>{const r=Math.round(n*100)/100;return Number.isInteger(r)?r.toLocaleString('en-US'):r.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:2})};
+const getFee=(a,y)=>{a=+a;if(y==='2027')return a<=60?70:a<=100?100:a<=200?150:200;return a<=60?10:a<=100?15:a<=200?21:25};
 
-    function getMeterFee(amps, year) {
-      const a = Number(amps);
-      if (year === '2027') {
-        if (a <= 60) return 70;
-        if (a <= 100) return 100;
-        if (a <= 200) return 150;
-        return 200;
-      } else {
-        if (a <= 60) return 10;
-        if (a <= 100) return 15;
-        if (a <= 200) return 21;
-        return 25;
-      }
-    }
+function calc(){
+  const hasC=curr.value.trim()!=='',p=Math.max(0,parseFloat(prev.value)||0),c=hasC?Math.max(0,parseFloat(curr.value)||0):0;
+  const pm=pmon.value.trim()===''?null:Math.max(0,parseFloat(pmon.value)||0),b=brk.value,y=yr.value;
+  const cons=hasC?Math.max(0,Math.round((c-p)*100)/100):0;
+  const r1=y==='2027'?.21:.18,r2=y==='2027'?.33:.30,fee=getFee(b,y);
+  const k1=Math.min(cons,6000),k2=Math.max(0,cons-6000),c1=k1*r1,c2=k2*r2;
+  const sub=hasC?(c1+c2+fee):0,vat=sub*.15,tot=sub+vat;
+  return{hasC,p,c,pm,b,y,cons,r1,r2,fee,k1,k2,c1,c2,vat,tot};
+}
 
-    newMonthBtn.addEventListener('click', () => {
-      const prev = Math.max(0, parseFloat(prevInput.value) || 0);
-      const curr = Math.max(0, parseFloat(currInput.value) || 0);
-      if (curr > prev) {
-        const diff = Math.round((curr - prev) * 100) / 100;
-        prevMonthInput.value = diff;
-        prevInput.value = curr;
-        currInput.value = '';
-        currInput.focus();
-        calculate();
-      }
-    });
+function renderLogs(){
+  const el=document.getElementById('logs');
+  if(!logs.length){el.innerHTML='<div class="empty">لا توجد قراءات محفوظة بعد</div>';return}
+  el.innerHTML=logs.map((x,i)=>`<div class="l-item"><span>${x.d} • ${fmt(x.cons)} ك.و.س • ${x.tot.toFixed(2)} ر.س</span><span style="direction:ltr">${fmt(x.p)}→${fmt(x.c)} <button type="button" class="mbtn del" onclick="delLog(${i})">حذف</button></span></div>`).join('');
+}
+window.delLog=i=>{logs.splice(i,1);localStorage.setItem(L_KEY,JSON.stringify(logs));renderLogs()};
 
-    function calculate() {
-      const hasCurr = currInput.value.trim() !== '';
-      const prev = Math.max(0, parseFloat(prevInput.value) || 0);
-      const curr = hasCurr ? Math.max(0, parseFloat(currInput.value) || 0) : 0;
-      const prevMonthRaw = prevMonthInput.value.trim() === '' ? null : Math.max(0, parseFloat(prevMonthInput.value) || 0);
-      const breaker = breakerSelect.value;
-      const year = yearSelect.value;
+function addLog(d){
+  if(!d.hasC||d.cons<=0)return;
+  const n=new Date();
+  logs.unshift({d:`${n.getFullYear()}/${n.getMonth()+1}/${n.getDate()}`,p:d.p,c:d.c,cons:d.cons,tot:d.tot});
+  if(logs.length>30)logs=logs.slice(0,30);
+  localStorage.setItem(L_KEY,JSON.stringify(logs));renderLogs();
+}
 
-      localStorage.setItem('elec_meter_reading_v4', JSON.stringify({
-        prevReading: prevInput.value,
-        currReading: currInput.value,
-        prevMonthKwh: prevMonthInput.value,
-        breaker,
-        year
-      }));
+function update(){
+  const d=calc();
+  localStorage.setItem(S_KEY,JSON.stringify({p:prev.value,c:curr.value,pm:pmon.value,b:d.b,y:d.y}));
+  document.getElementById('badge').textContent=`${d.b}A • ${d.y} • عداد واحد`;
+  document.getElementById('net').textContent=fmt(d.cons);
+  document.getElementById('bill').textContent=d.tot.toFixed(2);
 
-      const consumption = hasCurr ? Math.max(0, Math.round((curr - prev) * 100) / 100) : 0;
-      const r1 = year === '2027' ? 0.21 : 0.18;
-      const r2 = year === '2027' ? 0.33 : 0.30;
-      const fee = getMeterFee(breaker, year);
+  const st=document.getElementById('stBox'),pill=document.getElementById('pill'),pct=document.getElementById('pct'),bc=document.getElementById('barCurr');
+  st.classList.remove('blue','org','red');
+  if(!d.hasC||d.pm===null||d.pm<=0){st.classList.add('blue');pill.textContent=!d.hasC?'أدخل الحالية':'أقل / طبيعي';pct.textContent='0.0%';bc.style.background='#60a5fa'}
+  else{
+    const x=((d.cons-d.pm)/d.pm)*100;
+    if(x<=0){st.classList.add('blue');pill.textContent='أقل / طبيعي';pct.textContent=`${Math.abs(x).toFixed(1)}%-`;bc.style.background='#60a5fa'}
+    else if(x<=20){st.classList.add('org');pill.textContent='مرتفع شوي';pct.textContent=`${x.toFixed(1)}%+`;bc.style.background='#fde047'}
+    else{st.classList.add('red');pill.textContent='مرتفع عالي';pct.textContent=`${x.toFixed(1)}%+`;bc.style.background='#f87171'}
+  }
 
-      const t1Kwh = Math.min(consumption, 6000);
-      const t2Kwh = Math.max(0, consumption - 6000);
-      const t1Cost = t1Kwh * r1;
-      const t2Cost = t2Kwh * r2;
-      const subTotal = hasCurr ? (t1Cost + t2Cost + fee) : 0;
-      const vat = subTotal * 0.15;
-      const total = subTotal + vat;
+  const t1p=Math.min(100,Math.round((d.k1/6000)*100));
+  document.getElementById('b1').style.width=`${Math.min(66.6,(d.k1/9000)*100)}%`;
+  document.getElementById('b2').style.width=`${Math.min(33.4,(d.k2/9000)*100)}%`;
+  document.getElementById('tInfo').textContent=d.k2>0?`تجاوزت الشريحة الأولى (+${fmt(d.k2)} ك.و.س)`:`الشريحة الأولى (${t1p}% من الحد 6,000)`;
 
-      document.getElementById('headerBadge').textContent = `${breaker}A • ${year} • عداد واحد`;
-      document.getElementById('netKwhOut').textContent = formatKwh(consumption);
-      document.getElementById('totalBillOut').textContent = total.toFixed(2);
+  document.getElementById('r1Tag').textContent=`${Math.round(d.r1*100)} هللة`;
+  document.getElementById('r2Tag').textContent=`${Math.round(d.r2*100)} هللة`;
+  document.getElementById('c1').textContent=d.c1.toFixed(2);document.getElementById('c2').textContent=d.c2.toFixed(2);
+  document.getElementById('bTag').textContent=`قاطع ${d.b}A`;
+  document.getElementById('fee').textContent=(d.hasC?d.fee:0).toFixed(2);
+  document.getElementById('vat').textContent=d.vat.toFixed(2);
 
-      const statusBox = document.getElementById('statusBox');
-      const statusPill = document.getElementById('statusPill');
-      const percentOut = document.getElementById('percentOut');
-      const barCurr = document.getElementById('chartBarCurr');
+  const pNum=d.pm||0,df=d.hasC?Math.round((d.cons-pNum)*100)/100:0,mx=Math.max(pNum,d.cons,100);
+  document.getElementById('diff').textContent=`الفرق: ${df>=0?'+':''}${fmt(df)} ك.و.س`;
+  document.getElementById('vPrev').textContent=fmt(pNum);document.getElementById('vCurr').textContent=fmt(d.cons);
+  document.getElementById('barPrev').style.height=`${Math.max(12,(pNum/mx)*85)}%`;
+  document.getElementById('barCurr').style.height=`${Math.max(12,(d.cons/mx)*85)}%`;
 
-      statusBox.classList.remove('state-blue', 'state-orange', 'state-red');
+  document.getElementById('iR1').textContent=`${d.r1.toFixed(2)} ريال / ك.و.س`;
+  document.getElementById('iR2').textContent=`${d.r2.toFixed(2)} ريال / ك.و.س`;
+  document.getElementById('iFee').textContent=`${d.fee.toFixed(2)} ريال / شهر`;
+}
 
-      if (!hasCurr) {
-        statusBox.classList.add('state-blue');
-        statusPill.textContent = 'بانتظار الحالية';
-        percentOut.textContent = '0.0%';
-        barCurr.style.background = '#60a5fa';
-      } else if (prevMonthRaw === null || prevMonthRaw <= 0) {
-        statusBox.classList.add('state-blue');
-        statusPill.textContent = 'أقل / طبيعي';
-        percentOut.textContent = '0.0%';
-        barCurr.style.background = '#60a5fa';
-      } else {
-        const pct = ((consumption - prevMonthRaw) / prevMonthRaw) * 100;
-        if (pct <= 0) {
-          statusBox.classList.add('state-blue');
-          statusPill.textContent = 'أقل / طبيعي';
-          percentOut.textContent = `${Math.abs(pct).toFixed(1)}%-`;
-          barCurr.style.background = '#60a5fa';
-        } else if (pct <= 20) {
-          statusBox.classList.add('state-orange');
-          statusPill.textContent = 'مرتفع شوي';
-          percentOut.textContent = `${pct.toFixed(1)}%+`;
-          barCurr.style.background = '#fde047';
-        } else {
-          statusBox.classList.add('state-red');
-          statusPill.textContent = 'مرتفع عالي';
-          percentOut.textContent = `${pct.toFixed(1)}%+`;
-          barCurr.style.background = '#f87171';
-        }
-      }
+document.getElementById('roll').onclick=()=>{const d=calc();if(d.hasC&&d.c>d.p){addLog(d);pmon.value=d.cons;prev.value=d.c;curr.value='';update();curr.focus()}};
+document.getElementById('saveBtn').onclick=()=>addLog(calc());
+document.getElementById('clrBtn').onclick=()=>{logs=[];localStorage.setItem(L_KEY,'[]');renderLogs()};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById('p-'+b.dataset.t).classList.add('active')});
+[prev,curr,pmon].forEach(i=>i.addEventListener('input',update));
+[brk,yr].forEach(s=>s.addEventListener('change',update));
 
-      const maxScale = 9000;
-      const t1PctOfLimit = Math.min(100, Math.round((t1Kwh / 6000) * 100));
-      const w1 = Math.min(66.6, (t1Kwh / maxScale) * 100);
-      const w2 = Math.min(33.4, (t2Kwh / maxScale) * 100);
-      document.getElementById('barT1').style.width = `${w1}%`;
-      document.getElementById('barT2').style.width = `${w2}%`;
-      document.getElementById('tierPercentText').textContent =
-        t2Kwh > 0
-          ? `تجاوزت الشريحة الأولى (+${formatKwh(t2Kwh)} ك.و.س)`
-          : `الشريحة الأولى (${t1PctOfLimit}% من الحد 6,000)`;
-
-      document.getElementById('t1RateTag').textContent = `${Math.round(r1 * 100)} هللة`;
-      document.getElementById('t2RateTag').textContent = `${Math.round(r2 * 100)} هللة`;
-      document.getElementById('t1CostOut').textContent = t1Cost.toFixed(2);
-      document.getElementById('t2CostOut').textContent = t2Cost.toFixed(2);
-      document.getElementById('breakerTag').textContent = `قاطع ${breaker}A`;
-      document.getElementById('feeOut').textContent = (hasCurr ? fee : 0).toFixed(2);
-      document.getElementById('vatOut').textContent = vat.toFixed(2);
-
-      const prevMonthNum = prevMonthRaw || 0;
-      const diff = hasCurr ? Math.round((consumption - prevMonthNum) * 100) / 100 : 0;
-      const sign = diff >= 0 ? '+' : '';
-      document.getElementById('diffKwhOut').textContent = `الفرق: ${sign}${formatKwh(diff)} ك.و.س`;
-
-      const maxBar = Math.max(prevMonthNum, consumption, 100);
-      document.getElementById('chartPrevVal').textContent = formatKwh(prevMonthNum);
-      document.getElementById('chartCurrVal').textContent = formatKwh(consumption);
-      document.getElementById('chartBarPrev').style.height = `${Math.max(12, (prevMonthNum / maxBar) * 85)}%`;
-      document.getElementById('chartBarCurr').style.height = `${Math.max(12, (consumption / maxBar) * 85)}%`;
-
-      document.getElementById('infoT1Rate').textContent = `${r1.toFixed(2)} ريال / ك.و.س`;
-      document.getElementById('infoT2Rate').textContent = `${r2.toFixed(2)} ريال / ك.و.س`;
-      document.getElementById('infoFeeRate').textContent = `${fee.toFixed(2)} ريال / شهر`;
-    }
-
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
-      });
-    });
-
-    [prevInput, currInput, prevMonthInput].forEach(el => el.addEventListener('input', calculate));
-    [breakerSelect, yearSelect].forEach(el => el.addEventListener('change', calculate));
-
-    loadSaved();
-    calculate();
-  </script>
+const st0=JSON.parse(localStorage.getItem(S_KEY)||'{}');
+if(st0.p!==undefined)prev.value=st0.p;if(st0.c!==undefined)curr.value=st0.c;if(st0.pm!==undefined)pmon.value=st0.pm;
+if(st0.b)brk.value=st0.b;if(st0.y)yr.value=st0.y;
+logs=JSON.parse(localStorage.getItem(L_KEY)||'[]');
+renderLogs();update();
+</script>
 </body>
 </html>
