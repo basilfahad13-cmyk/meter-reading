@@ -180,6 +180,12 @@
       color: #94a3b8;
     }
 
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .input-field {
       width: 100%;
       background: #1a1f29;
@@ -196,6 +202,23 @@
     .input-field:focus {
       border-color: var(--blue-border);
       background: #202634;
+    }
+
+    .roll-btn {
+      background: rgba(167, 153, 255, 0.20);
+      color: #d8b4fe;
+      border: 1.5px solid var(--purple-border);
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .roll-btn:active {
+      transform: scale(0.96);
+      background: rgba(167, 153, 255, 0.35);
     }
 
     .metric-row {
@@ -419,9 +442,12 @@
       <div class="box box-purple">
         <div class="box-top">
           <span>استهلاك الشهر السابق</span>
-          <span class="unit-tag">kWh</span>
+          <span class="unit-tag" id="autoSyncTag">تلقائي • kWh</span>
         </div>
-        <input type="number" id="prevMonthKwh" class="input-field" value="2900" inputmode="numeric" />
+        <div class="input-row">
+          <button type="button" class="roll-btn" id="newMonthBtn">ترحيل للشهر الجديد</button>
+          <input type="number" id="prevMonthKwh" class="input-field" value="2900" inputmode="numeric" />
+        </div>
       </div>
 
       <div class="grid-2">
@@ -597,10 +623,16 @@
     const prevMonthInput = document.getElementById('prevMonthKwh');
     const breakerSelect = document.getElementById('breakerSelect');
     const yearSelect = document.getElementById('yearSelect');
+    const newMonthBtn = document.getElementById('newMonthBtn');
+
+    let baselinePrevReading = 42500;
 
     function loadSaved() {
-      const saved = JSON.parse(localStorage.getItem('elec_meter_reading_v1') || '{}');
-      if (saved.prevReading !== undefined) prevInput.value = saved.prevReading;
+      const saved = JSON.parse(localStorage.getItem('elec_meter_reading_v2') || '{}');
+      if (saved.prevReading !== undefined) {
+        prevInput.value = saved.prevReading;
+        baselinePrevReading = Number(saved.prevReading) || 0;
+      }
       if (saved.currReading !== undefined) currInput.value = saved.currReading;
       if (saved.prevMonthKwh !== undefined) prevMonthInput.value = saved.prevMonthKwh;
       if (saved.breaker) breakerSelect.value = saved.breaker;
@@ -622,6 +654,29 @@
       }
     }
 
+    // تحديث استهلاك الشهر السابق تلقائياً عند تغيير القراءة السابقة
+    prevInput.addEventListener('change', () => {
+      const newPrev = Math.max(0, Number(prevInput.value) || 0);
+      if (newPrev > baselinePrevReading && baselinePrevReading > 0) {
+        const autoLastMonthConsumption = newPrev - baselinePrevReading;
+        prevMonthInput.value = autoLastMonthConsumption;
+      }
+      baselinePrevReading = newPrev;
+      calculate();
+    });
+
+    // زر ترحيل الشهر الحالي ليصبح هو الشهر السابق بضغطة واحدة
+    newMonthBtn.addEventListener('click', () => {
+      const prev = Math.max(0, Number(prevInput.value) || 0);
+      const curr = Math.max(0, Number(currInput.value) || 0);
+      if (curr > prev) {
+        prevMonthInput.value = curr - prev;
+        prevInput.value = curr;
+        baselinePrevReading = curr;
+        calculate();
+      }
+    });
+
     function calculate() {
       const prev = Math.max(0, Number(prevInput.value) || 0);
       const curr = Math.max(0, Number(currInput.value) || 0);
@@ -629,7 +684,7 @@
       const breaker = breakerSelect.value;
       const year = yearSelect.value;
 
-      localStorage.setItem('elec_meter_reading_v1', JSON.stringify({
+      localStorage.setItem('elec_meter_reading_v2', JSON.stringify({
         prevReading: prev,
         currReading: curr,
         prevMonthKwh: prevMonth,
