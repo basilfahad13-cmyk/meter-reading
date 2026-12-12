@@ -427,7 +427,7 @@
             <span>القراءة السابقة</span>
             <span class="unit-tag">kWh</span>
           </div>
-          <input type="number" step="any" id="prevReading" class="input-field" value="42500" inputmode="decimal" />
+          <input type="number" step="any" id="prevReading" class="input-field" value="42500" placeholder="0" inputmode="decimal" />
         </div>
 
         <div class="box box-blue">
@@ -435,14 +435,14 @@
             <span>القراءة الحالية</span>
             <span class="unit-tag">kWh</span>
           </div>
-          <input type="number" step="any" id="currReading" class="input-field" value="45800" inputmode="decimal" />
+          <input type="number" step="any" id="currReading" class="input-field" value="45800" placeholder="0" inputmode="decimal" />
         </div>
       </div>
 
       <div class="box box-purple">
         <div class="box-top">
           <span>استهلاك الشهر السابق</span>
-          <span class="unit-tag" id="autoSyncTag">تلقائي • kWh</span>
+          <span class="unit-tag">kWh</span>
         </div>
         <div class="input-row">
           <button type="button" class="roll-btn" id="newMonthBtn">ترحيل للشهر الجديد</button>
@@ -627,14 +627,16 @@
 
     function formatKwh(num) {
       const rounded = Math.round(num * 100) / 100;
-      return Number.isInteger(rounded) ? rounded.toLocaleString('en-US') : rounded.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+      return Number.isInteger(rounded)
+        ? rounded.toLocaleString('en-US')
+        : rounded.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
     }
 
     function loadSaved() {
-      const saved = JSON.parse(localStorage.getItem('elec_meter_reading_v3') || '{}');
-      if (saved.prevReading !== undefined && saved.prevReading !== '') prevInput.value = saved.prevReading;
-      if (saved.currReading !== undefined && saved.currReading !== '') currInput.value = saved.currReading;
-      if (saved.prevMonthKwh !== undefined && saved.prevMonthKwh !== '') prevMonthInput.value = saved.prevMonthKwh;
+      const saved = JSON.parse(localStorage.getItem('elec_meter_reading_v4') || '{}');
+      if (saved.prevReading !== undefined) prevInput.value = saved.prevReading;
+      if (saved.currReading !== undefined) currInput.value = saved.currReading;
+      if (saved.prevMonthKwh !== undefined) prevMonthInput.value = saved.prevMonthKwh;
       if (saved.breaker) breakerSelect.value = saved.breaker;
       if (saved.year) yearSelect.value = saved.year;
     }
@@ -654,7 +656,6 @@
       }
     }
 
-    // ترحيل الشهر الحالي ليصبح هو استهلاك الشهر السابق وتحديث القراءة السابقة
     newMonthBtn.addEventListener('click', () => {
       const prev = Math.max(0, parseFloat(prevInput.value) || 0);
       const curr = Math.max(0, parseFloat(currInput.value) || 0);
@@ -669,13 +670,14 @@
     });
 
     function calculate() {
+      const hasCurr = currInput.value.trim() !== '';
       const prev = Math.max(0, parseFloat(prevInput.value) || 0);
-      const currRaw = prevInput.value === '' && currInput.value === '' ? 0 : Math.max(0, parseFloat(currInput.value) || 0);
-      const prevMonthRaw = prevMonthInput.value === '' ? null : Math.max(0, parseFloat(prevMonthInput.value) || 0);
+      const curr = hasCurr ? Math.max(0, parseFloat(currInput.value) || 0) : 0;
+      const prevMonthRaw = prevMonthInput.value.trim() === '' ? null : Math.max(0, parseFloat(prevMonthInput.value) || 0);
       const breaker = breakerSelect.value;
       const year = yearSelect.value;
 
-      localStorage.setItem('elec_meter_reading_v3', JSON.stringify({
+      localStorage.setItem('elec_meter_reading_v4', JSON.stringify({
         prevReading: prevInput.value,
         currReading: currInput.value,
         prevMonthKwh: prevMonthInput.value,
@@ -683,7 +685,7 @@
         year
       }));
 
-      const consumption = currInput.value === '' ? 0 : Math.max(0, Math.round((currRaw - prev) * 100) / 100);
+      const consumption = hasCurr ? Math.max(0, Math.round((curr - prev) * 100) / 100) : 0;
       const r1 = year === '2027' ? 0.21 : 0.18;
       const r2 = year === '2027' ? 0.33 : 0.30;
       const fee = getMeterFee(breaker, year);
@@ -692,7 +694,7 @@
       const t2Kwh = Math.max(0, consumption - 6000);
       const t1Cost = t1Kwh * r1;
       const t2Cost = t2Kwh * r2;
-      const subTotal = t1Cost + t2Cost + fee;
+      const subTotal = hasCurr ? (t1Cost + t2Cost + fee) : 0;
       const vat = subTotal * 0.15;
       const total = subTotal + vat;
 
@@ -707,9 +709,14 @@
 
       statusBox.classList.remove('state-blue', 'state-orange', 'state-red');
 
-      if (prevMonthRaw === null || prevMonthRaw <= 0) {
+      if (!hasCurr) {
         statusBox.classList.add('state-blue');
-        statusPill.textContent = prevMonthRaw === null ? 'أدخل السابق' : 'أقل / طبيعي';
+        statusPill.textContent = 'بانتظار الحالية';
+        percentOut.textContent = '0.0%';
+        barCurr.style.background = '#60a5fa';
+      } else if (prevMonthRaw === null || prevMonthRaw <= 0) {
+        statusBox.classList.add('state-blue');
+        statusPill.textContent = 'أقل / طبيعي';
         percentOut.textContent = '0.0%';
         barCurr.style.background = '#60a5fa';
       } else {
@@ -748,11 +755,11 @@
       document.getElementById('t1CostOut').textContent = t1Cost.toFixed(2);
       document.getElementById('t2CostOut').textContent = t2Cost.toFixed(2);
       document.getElementById('breakerTag').textContent = `قاطع ${breaker}A`;
-      document.getElementById('feeOut').textContent = fee.toFixed(2);
+      document.getElementById('feeOut').textContent = (hasCurr ? fee : 0).toFixed(2);
       document.getElementById('vatOut').textContent = vat.toFixed(2);
 
       const prevMonthNum = prevMonthRaw || 0;
-      const diff = Math.round((consumption - prevMonthNum) * 100) / 100;
+      const diff = hasCurr ? Math.round((consumption - prevMonthNum) * 100) / 100 : 0;
       const sign = diff >= 0 ? '+' : '';
       document.getElementById('diffKwhOut').textContent = `الفرق: ${sign}${formatKwh(diff)} ك.و.س`;
 
